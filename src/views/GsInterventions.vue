@@ -113,7 +113,6 @@ const create = async (alarme: Alarme | null) => {
     intervention.description = alarme.description;
     intervention.lieu = alarme.address;
     // intervention.localite_id = alarme.address; // TODO: parse localité
-    intervention.quittances = alarme.firefighters.map((s) => s.id);
     const groupesNumeros = new Set(
       alarme.groups.filter((g) => g.sis == activeSisKey.value).map((g) => g.number),
     );

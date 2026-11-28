@@ -26,9 +26,16 @@ intervention.value.sapeurs.sort((a, b) =>
 const moduleSapeur = useSapeurs();
 const sapeurs = moduleSapeur.state;
 
+const { activeSisKey } = useAuth();
+
+// Les id des sapeurs quittancés sont propres à la base de chaque SIS : seuls
+// ceux du SIS actif correspondent aux sapeurs locaux.
 const sapeursSansPresence = computed(() => {
   const sapeursSaisi = new Set(intervention.value.sapeurs.map((s) => s.id));
-  const sapeursIdPotentiel = intervention.value.alarme?.firefighters.map((f) => f.id) ?? [];
+  const sapeursIdPotentiel =
+    intervention.value.alarme?.firefighters
+      .filter((f) => f.sis == activeSisKey.value)
+      .map((f) => f.id) ?? [];
   const sapeursExistant = new Set(sapeurs.value.map((sap) => sap.id));
   return sapeursIdPotentiel?.filter((s) => s && !sapeursSaisi.has(s) && sapeursExistant.has(s));
 });
@@ -43,7 +50,6 @@ const importerDepuisQuittance = () => {
   });
 };
 
-const { activeSisKey } = useAuth();
 const groupeAlarmes =
   intervention.value.alarme?.groups
     ?.filter((g) => g.sis === activeSisKey.value)
@@ -65,20 +71,26 @@ const groupeAlarmes =
         <ion-label> {{ g.sis.toUpperCase() }} : {{ g.number }} - {{ g.name }} </ion-label
         ><ion-badge slot="end">
           {{
-            intervention.alarme.firefighters.filter((f) => f.group_name == g.name).length +
-            intervention.alarme.unresolved.filter((f) => f.group_name == g.name).length
+            intervention.alarme.firefighters.filter((f) => f.group_name == g.name && f.sis == g.sis)
+              .length +
+            intervention.alarme.unresolved.filter((f) => f.group_name == g.name && f.sis == g.sis)
+              .length
           }}
           quittances
         </ion-badge>
       </ion-item-divider>
       <ion-item
-        v-for="s in intervention.alarme.firefighters.filter((f) => f.group_name == g.name)"
+        v-for="s in intervention.alarme.firefighters.filter(
+          (f) => f.group_name == g.name && f.sis == g.sis,
+        )"
         :key="s.id"
       >
         {{ s.fullname }}
       </ion-item>
       <ion-item
-        v-for="s in intervention.alarme.unresolved.filter((f) => f.group_name == g.name)"
+        v-for="s in intervention.alarme.unresolved.filter(
+          (f) => f.group_name == g.name && f.sis == g.sis,
+        )"
         :key="s.fullname"
       >
         {{ s.fullname }}

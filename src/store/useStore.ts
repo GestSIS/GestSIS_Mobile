@@ -1,3 +1,4 @@
+import useAlarmes from "./useAlarmes.ts";
 import useAuth from "./useAuth.ts";
 import useExcuseTypes from "./useExcuseTypes.ts";
 import useExerciceCategories from "./useExerciceCategories.ts";
@@ -53,6 +54,8 @@ export default function useStore() {
   /** Reset all modules */
   const reset = () => {
     modules.forEach(({ reset }) => reset());
+    // Hors des modules (pas de synchronisation globale), mais propres à l'utilisateur et au SIS
+    useAlarmes().reset();
   };
 
   const showReconnectModal = async () => {
