@@ -1,6 +1,6 @@
 {
   "name": "GestsisMobile",
-  "version": "2.6.16",
+  "version": "2.6.17",
   "private": true,
   "description": "Application Mobile pour GestSIS",
   "license": "AGPL-3.0-only",
@@ -27,6 +27,7 @@
     "@ionic/storage": "^4.0.0",
     "@ionic/vue": "^9.0.14",
     "@ionic/vue-router": "^9.0.14",
+    "@sentry/vue": "^11.20.0",
     "@types/luxon": "^3.7.6",
     "axios": "^1.21.1",
     "ionicons": "^8.1.1",
@@ -39,6 +40,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
+    "@sentry/vite-plugin": "^11.20.0",
     "@types/node": "^26.0.0",
     "@vitejs/plugin-vue": "^6.0.11",
     "@vue/tsconfig": "^0.9.1",

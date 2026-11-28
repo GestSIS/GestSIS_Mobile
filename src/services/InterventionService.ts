@@ -2,6 +2,7 @@ import Api from "../http/Request.ts";
 import type { Intervention } from "../models/intervention.ts";
 import useGroupes from "../store/useGroupes.ts";
 import useLocalites from "../store/useLocalites.ts";
+import { reportError } from "../tools/reportError.ts";
 
 export default {
   //TODO: Optionnel Nouvelle api - Récupérer les dernières interventions (n jours)
@@ -100,6 +101,9 @@ export default {
         Api.api().post("/interventions-complet", intervention),
       ),
     );
+
+    // Un rapport refusé reste en file sans bloquer la synchro : seul Bugsink le signale
+    results.forEach((r) => r.status === "rejected" && reportError(r.reason));
 
     // Return the localUuids that were exported successfully, so the caller
     // removes only those. Failed ones stay queued for the next sync instead

@@ -171,7 +171,10 @@ export default function useExercices() {
     await store.persist();
 
     if (failedExportUuids.size > 0) {
-      throw new Error(`${failedExportUuids.size} exercice(s) validé(s) n'ont pas pu être envoyés`);
+      // Réponse du serveur jointe (cause) pour comprendre le refus dans Bugsink
+      throw new Error(`${failedExportUuids.size} exercice(s) validé(s) n'ont pas pu être envoyés`, {
+        cause: exportResults.find((r) => r.status === "rejected")?.reason,
+      });
     }
     store.syncStatus.value = StoreState.Synced;
     return true;
