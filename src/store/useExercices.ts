@@ -39,12 +39,16 @@ export default function useExercices() {
 
     // Exercice validé directly exported for sync
     // We assume that they are sure of their modifications
+    // allSettled : un exercice refusé (imputé ou annulé depuis…) ne bloque ni les autres
+    // envois ni la récupération des exercices. Il reste validé, renvoyé à la prochaine synchro.
     const exercices: Exercice[] = state.value.filter((e) => e.localStatus == "validated");
-    await Promise.all(
-      exercices.map(async (e) => {
-        await ExerciceService.updateExercicePresences(e);
-        return { ok: true, uuid: e.localUuid };
-      }),
+    const exportResults = await Promise.allSettled(
+      exercices.map((e) => ExerciceService.updateExercicePresences(e)),
+    );
+    const failedExportUuids = new Set(
+      exercices
+        .filter((_, index) => exportResults[index].status === "rejected")
+        .map((e) => e.localUuid),
     );
 
     // Conserver le localUuid d'un exercice déjà connu : une page ouverte pendant la
@@ -59,7 +63,10 @@ export default function useExercices() {
       localStatus: "empty",
     }));
 
-    const inProgressExercices = state.value.filter((e) => e.localStatus == "in_progress");
+    // Saisies locales à conserver : en cours, ou validées mais refusées par le serveur
+    const inProgressExercices = state.value.filter(
+      (e) => e.localStatus == "in_progress" || failedExportUuids.has(e.localUuid),
+    );
     const indexedInProgressExercices = inProgressExercices.reduce((acc, e) => {
       acc.set(e.id, e);
       return acc;
@@ -84,7 +91,7 @@ export default function useExercices() {
     ).length;
     if (lockedInProgressCount > 0) {
       useNotify().error(
-        `${lockedInProgressCount} exercice(s) en cours de saisie ne sont plus modifiables (annulés, imputés ou validés) : leur saisie locale a été supprimée.`,
+        `${lockedInProgressCount} exercice(s) non synchronisé(s) ne sont plus modifiables (annulés, imputés ou validés) : leur saisie locale a été supprimée.`,
       );
     }
 
@@ -161,9 +168,13 @@ export default function useExercices() {
     // Store loaded exercices
     state.value = [...conflictResolvedExercices, ...outOfRangeInProgressExercices];
     store.lastSync.value = DateTime.now().toSQL() ?? "";
-    store.persist();
+    await store.persist();
+
+    if (failedExportUuids.size > 0) {
+      throw new Error(`${failedExportUuids.size} exercice(s) validé(s) n'ont pas pu être envoyés`);
+    }
     store.syncStatus.value = StoreState.Synced;
-    return Promise.resolve(true);
+    return true;
   };
 
   const updatExercice = (exercice: Exercice, reset = false) => {
