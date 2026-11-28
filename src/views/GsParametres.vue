@@ -90,13 +90,14 @@ const onSelectSis = async (event: SelectCustomEvent<string>) => {
     return;
   }
 
-  // Les données locales appartiennent au SIS quitté : synchronisées avec la clé du
-  // nouveau SIS, elles seraient écrites dans la mauvaise base.
-  useStore().reset();
+  // Vider avant de changer de clé : les données locales appartiennent au SIS quitté et,
+  // envoyées avec la Sis-Key du nouveau SIS, seraient écrites dans la mauvaise base.
+  await useStore().reset();
 
   // Switch SIS
   const ok = await selectSis(sis);
   if (!ok) {
+    event.target.value = activeSisKey.value;
     notify.error("Impossible de changer de SIS");
     return;
   }

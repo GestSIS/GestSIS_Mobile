@@ -104,12 +104,9 @@ const create = async (alarme: Alarme | null) => {
       ...new Set(alarme.firefighters.filter((f) => f.sis == activeSisKey.value).map((f) => f.id)),
     ];
 
-    const start = DateTime.fromISO(alarme.debut_alarme);
-    start.set({ second: 0, minute: (start.minute / 15) * 15 });
+    // Heure exacte de l'alarme, au format SQL de l'app ("yyyy-MM-dd HH:mm")
     intervention.date_debut =
-      start.toSQL({
-        includeOffset: false,
-      }) ?? "";
+      DateTime.fromISO(alarme.debut_alarme).toSQL({ includeOffset: false })?.slice(0, 16) ?? "";
     intervention.description = alarme.description;
     intervention.lieu = alarme.address;
     // intervention.localite_id = alarme.address; // TODO: parse localité

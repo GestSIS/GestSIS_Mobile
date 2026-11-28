@@ -33,11 +33,14 @@ export default function useBasicStore<Type>(
   };
 
   /** Reset local storage */
-  const reset = () => {
-    persistentStore.remove(persistKey);
+  const reset = async () => {
     syncStatus.value = StoreState.NeedSync;
-    lastSync.value = DateTime.now().toSQL() ?? "";
+    lastSync.value = "";
     state.value = [];
+    await Promise.all([
+      persistentStore.remove(persistKey),
+      persistentStore.remove(persistKey + lastSyncSuffixe),
+    ]);
   };
 
   /** Load data from local storage */

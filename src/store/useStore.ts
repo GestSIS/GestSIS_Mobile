@@ -52,10 +52,12 @@ export default function useStore() {
   };
 
   /** Reset all modules */
-  const reset = () => {
-    modules.forEach(({ reset }) => reset());
-    // Hors des modules (pas de synchronisation globale), mais propres à l'utilisateur et au SIS
-    useAlarmes().reset();
+  const reset = async () => {
+    await Promise.all([
+      ...modules.map(({ reset }) => reset()),
+      // Hors des modules (pas de synchronisation globale), mais propres à l'utilisateur et au SIS
+      useAlarmes().reset(),
+    ]);
   };
 
   const showReconnectModal = async () => {

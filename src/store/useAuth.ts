@@ -6,6 +6,7 @@ import Api from "../http/Request.ts";
 import { jwtDecode } from "jwt-decode";
 import { Passkeys, type GetPasskeyOptions } from "@capawesome/capacitor-passkeys";
 import { translateWebauthnError } from "../tools/webauthnErrors.ts";
+import { useNotify } from "../tools/useToast.ts";
 
 interface JwtAuthPayload {
   data: {
@@ -131,6 +132,23 @@ export default function useAuth() {
     state.data.permissions = filteredPermissions;
     state.data.statut = UserStatus.connected;
 
+    if (state.data.sis.includes(activeSisKey.value)) {
+      // Droits du SIS actif tels que renvoyés par le nouveau token
+      activePermissions.value = filteredPermissions[activeSisKey.value] ?? [];
+    } else {
+      // SIS actif plus accessible : ses données locales ne doivent pas partir avec la
+      // clé d'un autre SIS, elles seraient écrites dans la mauvaise base.
+      if (activeSisKey.value) {
+        await store.reset();
+        useNotify().error(
+          `Vous n'avez plus accès au SIS ${activeSisKey.value} : ses données locales ont été supprimées.`,
+        );
+      }
+      if (!(await selectSis(availableSis[0]))) {
+        throw { message: "Vous n'avez pas les droits requis pour utiliser cette application" };
+      }
+    }
+
     await persist();
   };
 
@@ -143,15 +161,6 @@ export default function useAuth() {
     email: string | null,
   ) => {
     await setTokens(accessToken, refreshToken, email);
-
-    if (!state.data.sis.includes(activeSisKey.value)) {
-      const res = await selectSis(state.data.sis[0]);
-      if (!res) {
-        throw {
-          message: "Vous n'avez pas les droits requis pour utiliser cette application",
-        };
-      }
-    }
 
     Api.setTokens(accessToken, refreshToken);
 
@@ -294,7 +303,7 @@ export default function useAuth() {
     if (state.data.refreshToken) {
       AuthService.logout(state.data.refreshToken).catch(() => {});
     }
-    store.reset();
+    void store.reset();
     state.data = { ...emptyState };
     Api.clearTokens();
     Api.setSisKey("");
