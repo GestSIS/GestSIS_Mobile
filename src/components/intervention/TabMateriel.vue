@@ -159,11 +159,12 @@ const changeMaterielQuantity = async (materielId: number, currentQuantity: numbe
   await promptQuantite.present();
   const res = await promptQuantite.onDidDismiss();
 
-  if (res.data?.canceled) {
+  // Fermeture sans valider (Annuler, appui hors de l'alerte, retour Android) : rien à changer
+  if (res.data?.canceled || !res.data?.values) {
     return;
   }
 
-  const quantite = parseInt(res.data?.values?.quantite);
+  const quantite = parseInt(res.data.values.quantite);
   // Empty/invalid (NaN) or non-positive → remove instead of writing NaN.
   if (!quantite || quantite < 0) {
     interventionModule.removeMateriel(materielId);

@@ -24,6 +24,7 @@ import {
   IonSelectOption,
   loadingController,
   alertController,
+  type SelectCustomEvent,
 } from "@ionic/vue";
 import { personOutline, flame, contrastOutline } from "ionicons/icons";
 import { useRouter } from "vue-router";
@@ -39,45 +40,59 @@ const { state, activeSisKey, logout, selectSis } = useAuth();
 
 const sisOptions = computed(() => state.data.sis.map((key) => ({ key, label: key })));
 
-const wrappedLogout = () => {
+// Saisies pas encore envoyées au serveur : exercices en cours ou validés, et toute
+// intervention (le store ne contient que des interventions saisies localement).
+const hasUnsyncedData = () =>
+  useExercices().state.value.some((e) => e.localStatus != "empty") ||
+  useInterventions().state.value.length > 0;
+
+const confirmDataLoss = async (message: string): Promise<boolean> => {
+  const confirm = await alertController.create({
+    header: "Perte de données",
+    message,
+    buttons: [
+      { text: "Non", role: "cancel" },
+      { text: "Oui", role: "confirm" },
+    ],
+  });
+  await confirm.present();
+  const { role } = await confirm.onDidDismiss();
+  return role === "confirm";
+};
+
+const wrappedLogout = async () => {
+  if (
+    hasUnsyncedData() &&
+    !(await confirmDataLoss(
+      "Attention, des exercices ou interventions ne sont pas synchronisés. Ils seront perdus si vous vous déconnectez. Synchronisez-les d'abord pour les conserver. Se déconnecter quand même ?",
+    ))
+  ) {
+    return;
+  }
   logout();
   router.push({ name: "login" });
 };
 
-const onSelectSis = async (sis: string) => {
-  // Check if some exercices/interventions need to be synced if so then confirm that the modifications will be lost
-  const exerciceStore = useExercices();
-  const interventionStore = useInterventions();
-  const hasInProgressExercices = exerciceStore.state.value.some(
-    (e) => e.localStatus == "in_progress",
-  );
-  const hasInProgressInterventions = interventionStore.state.value.some(
-    (e) => e.localStatus == "in_progress",
-  );
-
-  if (hasInProgressExercices || hasInProgressInterventions) {
-    const confirm = await alertController.create({
-      header: "Perte de données",
-      message:
-        "Attention, des exercices ou interventions sont en cours de saisie, êtes-vous sûr de vouloir changer de SIS ? Les données des exercices et interventions en cours de saisie seront perdues ! Cette action est irréversible.",
-      buttons: [
-        {
-          text: "Non",
-          role: "cancel",
-        },
-        {
-          text: "Oui",
-          role: "confirm",
-        },
-      ],
-    });
-
-    await confirm.present();
-    const { role } = await confirm.onDidDismiss();
-    if (role !== "confirm") {
-      return;
-    }
+const onSelectSis = async (event: SelectCustomEvent<string>) => {
+  const sis = event.detail.value;
+  if (sis == activeSisKey.value) {
+    return;
   }
+
+  if (
+    hasUnsyncedData() &&
+    !(await confirmDataLoss(
+      "Attention, des exercices ou interventions ne sont pas synchronisés. Ils seront perdus si vous changez de SIS. Synchronisez-les d'abord pour les conserver. Changer de SIS quand même ?",
+    ))
+  ) {
+    // Réafficher le SIS actif dans la liste
+    event.target.value = activeSisKey.value;
+    return;
+  }
+
+  // Les données locales appartiennent au SIS quitté : synchronisées avec la clé du
+  // nouveau SIS, elles seraient écrites dans la mauvaise base.
+  useStore().reset();
 
   // Switch SIS
   const ok = await selectSis(sis);
@@ -123,11 +138,7 @@ const onSelectSis = async (sis: string) => {
       <ion-list lines="none">
         <ion-item v-if="sisOptions.length > 1">
           <ion-icon slot="start" :icon="flame" aria-hidden="true" />
-          <ion-select
-            label="Sis"
-            :value="activeSisKey"
-            @ion-change="onSelectSis($event.target.value)"
-          >
+          <ion-select label="Sis" :value="activeSisKey" @ion-change="onSelectSis($event)">
             <ion-select-option v-for="opt in sisOptions" :key="opt.key" :value="opt.key">
               {{ opt.label }}
             </ion-select-option>
