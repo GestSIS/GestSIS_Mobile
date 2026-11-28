@@ -5,6 +5,8 @@ import AppVersionService from "../services/AppVersionService.ts";
 const updateAvailable = ref(false);
 const latestVersion = ref<string | null>(null);
 const currentVersion = ref<string | null>(null);
+// versionCode Android ; inconnu dans le navigateur
+const currentBuild = ref<string | null>(null);
 
 function isNewerVersion(current: string, latest: string): boolean {
   const currentParts = current.split(".").map(Number);
@@ -24,8 +26,9 @@ function isNewerVersion(current: string, latest: string): boolean {
 // back to the version baked in at build time from package.json.
 const loadCurrentVersion = async () => {
   try {
-    const { version } = await App.getInfo();
+    const { version, build } = await App.getInfo();
     currentVersion.value = version;
+    currentBuild.value = build;
   } catch {
     currentVersion.value = __APP_VERSION__;
   }
@@ -53,6 +56,7 @@ export function useAppUpdate() {
     updateAvailable,
     latestVersion,
     currentVersion,
+    currentBuild,
     checkForUpdate,
     loadCurrentVersion,
   };

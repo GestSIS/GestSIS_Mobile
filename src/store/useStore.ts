@@ -20,6 +20,7 @@ import useVehicules from "./useVehicules.ts";
 import { modalController } from "@ionic/vue";
 import ModalReconnectVue from "../components/modals/ModalReconnect.vue";
 import { useNotify } from "../tools/useToast.ts";
+import { reportError } from "../tools/reportError.ts";
 
 // Un seul modal de reconnexion à la fois : plusieurs synchronisations peuvent
 // constater l'expiration en même temps (ou l'utilisateur relancer la synchro),
@@ -107,7 +108,9 @@ export default function useStore() {
       return results;
     }
 
-    const failures = results.filter((r) => r.status === "rejected").length;
+    const rejected = results.filter((r) => r.status === "rejected");
+    rejected.forEach((r) => reportError(r.reason));
+    const failures = rejected.length;
     if (failures > 0) {
       const { error } = useNotify();
       error(`La synchronisation de ${failures} élément(s) a échoué, veuillez réessayer.`);
@@ -136,11 +139,12 @@ export default function useStore() {
     try {
       await module.sync();
       return true;
-    } catch {
+    } catch (e) {
       // Un refresh token expiré peut apparaître pendant la synchronisation.
       if (isLoggedInExpired()) {
         void showReconnectModal();
       } else {
+        reportError(e);
         error("La synchronisation a échoué, veuillez réessayer.");
       }
       return false;

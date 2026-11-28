@@ -30,3 +30,6 @@ npm-debug.log*
 /plugins
 /www
 
+
+# Secrets de build (token Bugsink pour l'envoi des sourcemaps)
+.env.*.local

@@ -2,6 +2,7 @@ import useAuth from "../store/useAuth.ts";
 import axios, { type AxiosResponse, type AxiosError } from "axios";
 import { jwtDecode } from "jwt-decode";
 import { ref } from "vue";
+import * as Sentry from "@sentry/vue";
 
 const API_URL = import.meta.env.VITE_APP_API_ENDPOINT;
 const AUTH_URL = import.meta.env.VITE_APP_AUTH_ENDPOINT;
@@ -15,8 +16,10 @@ const request = {
   _accessTokenValidity: null as number | null,
 
   setTokens(accessToken: string, refreshToken: string) {
-    const { exp } = jwtDecode<{ exp: number }>(accessToken);
+    const { exp, data } = jwtDecode<{ exp: number; data: { id: number } }>(accessToken);
     this._accessTokenValidity = exp;
+    // Comme GestSIS_APP : uniquement l'id, pas de nom ni d'email
+    Sentry.setUser({ id: data.id });
     this._refreshToken = refreshToken;
     axios.defaults.headers.common["Authorization"] = `Bearer ${accessToken}`;
   },
@@ -26,10 +29,13 @@ const request = {
     this._refreshToken = "";
     refreshTokenPromise.value = "";
     delete axios.defaults.headers.common["Authorization"];
+    Sentry.setUser(null);
   },
 
   setSisKey: (sis_key: string) => {
     axios.defaults.headers.common["Sis-Key"] = sis_key;
+    // SIS concerné par les erreurs remontées à Bugsink
+    Sentry.setTag("sis", sis_key || undefined);
   },
 
   api() {

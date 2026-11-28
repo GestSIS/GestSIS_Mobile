@@ -49,6 +49,12 @@ pnpm check           # format + lint (vp check)
 - **Variables d'environnement requises** (dans `.env.local` / `.env.production`) :
   `VITE_APP_API_ENDPOINT` (API GestSIS) et `VITE_APP_AUTH_ENDPOINT` (service d'auth).
   Sans elles, l'app ne peut ni s'authentifier ni synchroniser.
+- **Suivi des erreurs** : `VITE_SENTRY_DSN` (optionnel, projet Bugsink, renseigné dans
+  `.env.production` uniquement) active `@sentry/vue` dans `src/main.ts`. Les erreurs
+  attrapées volontairement (synchro, export) se remontent avec `reportError`
+  (`src/tools/reportError.ts`), qui ignore les coupures réseau. Sourcemaps envoyées à
+  Bugsink au build si `SENTRY_AUTH_TOKEN` est défini : à mettre dans
+  `.env.production.local` (non versionné), les autres `SENTRY_*` sont dans `.env.production`.
 - **Build Android** : via Docker, voir `README.md`. Penser à incrémenter `versionCode` et
   `versionName` dans `android/app/build.gradle` avant un build de release.
 
