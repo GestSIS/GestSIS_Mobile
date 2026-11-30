@@ -1,20 +1,26 @@
-FROM openjdk:26-ea-33-oraclelinux9
+FROM node:26
 
-RUN microdnf module enable nodejs:26
-RUN microdnf install npm wget unzip curl
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openjdk-25-jdk-headless unzip \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN npm install -g pnpm@12
 
-ENV ANDROID_SDK_ROOT=/usr/local/openjdk-26
-WORKDIR $ANDROID_SDK_ROOT
-RUN wget https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip
-RUN unzip commandlinetools-linux-15859902_latest.zip
-RUN mkdir tools
-RUN mv cmdline-tools/* tools
-RUN mv tools cmdline-tools/tools
-RUN export PATH=$PATH:$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:/usr/local/openjdk-26/cmdline-tools/tools/bin
-WORKDIR $ANDROID_SDK_ROOT/cmdline-tools/tools/bin
-RUN yes | ./sdkmanager --licenses
+# SDK Android
+ARG CMDLINE_TOOLS_VERSION=16111833
+ARG ANDROID_PLATFORM=android-37.0
+ARG BUILD_TOOLS_VERSION=36.0.0
+ENV ANDROID_HOME=/opt/android-sdk
+ENV PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
+RUN set -e ; \
+    mkdir -p $ANDROID_HOME/cmdline-tools ; \
+    cd /tmp ; \
+    wget -q https://dl.google.com/android/repository/commandlinetools-linux-${CMDLINE_TOOLS_VERSION}_latest.zip ; \
+    unzip -q commandlinetools-linux-${CMDLINE_TOOLS_VERSION}_latest.zip ; \
+    mv cmdline-tools $ANDROID_HOME/cmdline-tools/latest ; \
+    rm commandlinetools-linux-${CMDLINE_TOOLS_VERSION}_latest.zip ; \
+    yes | sdkmanager --licenses > /dev/null ; \
+    sdkmanager "platform-tools" "platforms;${ANDROID_PLATFORM}" "build-tools;${BUILD_TOOLS_VERSION}" > /dev/null
 
 WORKDIR /app/android
 
