@@ -87,9 +87,6 @@ const sync = async () => {
 const { hasPermission } = useAuth();
 const hasInterventionEditPermission = computed(() => hasPermission("intervention.modification"));
 const hasExercicePresencePermission = computed(() => hasPermission("exercice.presence"));
-// const hasMaterielEditPermission = computed(() =>
-//   hasPermission("mat_perso.modification")
-// );
 </script>
 
 <template>
