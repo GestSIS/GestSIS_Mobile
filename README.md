@@ -20,9 +20,10 @@ Mettre `gestsis-release-key.p12` dans le dossier './keys'.
 Finalement lancer :
 
 ```sh
-docker build -t mobile-build ./android
-docker run --rm -it -v /app/node_modules -v $(pwd):/app -v gradle-cache:/root/.gradle -v pnpm-store:/pnpm-store mobile-build
+make build-android
 ```
+
+Cette commande construit l'image `mobile-build` (`make build-image`) puis lance le build dans un conteneur.
 
 Le script qui sera lancé vous demandera de saisir la clé de déchiffrement du fichier `.p12` pour signer l'AAB. Les volumes `gradle-cache` et `pnpm-store` évitent de retélécharger Gradle, les dépendances Maven et les paquets npm à chaque build.
 
