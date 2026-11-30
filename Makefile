@@ -9,4 +9,4 @@ build-image:
 	docker build -t mobile-build ./android
 
 build-android: build-image
-	docker run --rm -it -v /app/node_modules -v $(CURDIR):/app -v gradle-cache:/root/.gradle -v pnpm-store:/pnpm-store mobile-build
+	docker run --rm -it -v /app/node_modules -v $(CURDIR):/app -v gradle-cache:/gradle -v pnpm-store:/pnpm-store mobile-build

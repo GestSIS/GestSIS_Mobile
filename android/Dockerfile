@@ -22,6 +22,11 @@ RUN set -e ; \
     yes | sdkmanager --licenses > /dev/null ; \
     sdkmanager "platform-tools" "platforms;${ANDROID_PLATFORM}" "build-tools;${BUILD_TOOLS_VERSION}" > /dev/null
 
+# Utilisateur non-root node (UID 1000) : cache Gradle et node_modules lui appartiennent
+ENV GRADLE_USER_HOME=/gradle
+RUN mkdir -p /gradle /app/node_modules && chown node:node /gradle /app/node_modules
+
+USER node
 WORKDIR /app/android
 
 CMD [ "sh", "./build.sh" ]
