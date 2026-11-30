@@ -21,12 +21,12 @@ Finalement lancer :
 
 ```sh
 docker build -t mobile-build ./android
-docker run --rm -it -v /app/node_modules -v $(pwd):/app mobile-build
+docker run --rm -it -v /app/node_modules -v $(pwd):/app -v gradle-cache:/root/.gradle -v pnpm-store:/pnpm-store mobile-build
 ```
 
-Le script qui sera lancé vous demandera de saisir la clé de déchiffrement du fichier `.p12` pour signer l'apk.
+Le script qui sera lancé vous demandera de saisir la clé de déchiffrement du fichier `.p12` pour signer l'AAB. Les volumes `gradle-cache` et `pnpm-store` évitent de retélécharger Gradle, les dépendances Maven et les paquets npm à chaque build.
 
-L'apk généré se trouve ici `./app/build/outputs/bundle/release/gestsis-2.0.x.aab`.
+L'AAB signé se trouve ici `./android/app/build/outputs/bundle/release/gestsis-<versionName>.aab`.
 
 ### OLD Method
 
