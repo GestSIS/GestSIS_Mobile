@@ -93,6 +93,7 @@ export default defineConfig(({ mode }) => {
           name: pkg.version,
           create: false,
           finalize: false,
+          setCommits: false,
         },
         // Sans token (build local ou CI) : pas d'envoi des sourcemaps, sans faire échouer le build.
         disable: !sentry.SENTRY_AUTH_TOKEN,
