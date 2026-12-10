@@ -28,6 +28,7 @@ import { DateTime } from "luxon";
 import ModalSapeurSelectVue from "../components/modals/ModalSapeurSelect.vue";
 import BaseDatetime from "../components/base/BaseDatetime.vue";
 import { STATUT_ACTIF } from "../models/sapeur.ts";
+import { useNotify } from "../tools/useToast.ts";
 
 const router = useRouter();
 const route = useRoute();
@@ -160,6 +161,19 @@ const addSapeurs = async () => {
 };
 
 const save = () => {
+  // Le départ doit être après l'arrivée de chaque sapeur sélectionné
+  const selectedIds = new Set(presences.sapeurs.filter((s) => s.selected).map((s) => s.id));
+  const departureTooEarly =
+    mode == "DEPART" &&
+    presences.date !== "" &&
+    state.value.sapeurs
+      .filter((s) => selectedIds.has(s.id))
+      .some((s) => s.presences.some((p) => !p.date_fin && p.date_debut >= presences.date));
+  if (departureTooEarly) {
+    useNotify().error("L'heure de départ doit être après l'heure d'arrivée de chaque sapeur.");
+    return;
+  }
+
   if (mode == "ARRIVEE") {
     addSapeursArrival(presences);
   } else {

@@ -140,6 +140,16 @@ const validate = async () => {
     return;
   }
 
+  // Check toutes les présences durent au moins une minute
+  if (
+    !intervention.value.sapeurs.every((s) => s.presences.every((p) => p.date_fin > p.date_debut))
+  ) {
+    notify.error(
+      "Certaines présences se terminent avant ou à l'heure d'arrivée ! Veuillez les corriger afin de pouvoir valider cette intervention.",
+    );
+    return;
+  }
+
   // Check tous les sapeurs saisis dans les missions sont bien présent
   const sapeursSaisi = [
     ...new Set(
