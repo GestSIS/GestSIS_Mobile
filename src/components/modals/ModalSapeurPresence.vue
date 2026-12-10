@@ -15,6 +15,7 @@ import {
 } from "@ionic/vue";
 import { arrowBack } from "ionicons/icons";
 import BaseDatetime from "../base/BaseDatetime.vue";
+import { useNotify } from "../../tools/useToast.ts";
 
 interface Presence {
   sapeur_id: null;
@@ -33,6 +34,10 @@ const dismiss = () => {
 };
 
 const save = () => {
+  if (presence.date_fin && presence.date_fin <= presence.date_debut) {
+    useNotify().error("L'heure de départ doit être après l'heure d'arrivée.");
+    return;
+  }
   modalController.dismiss(presence);
 };
 
