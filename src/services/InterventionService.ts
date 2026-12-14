@@ -41,9 +41,10 @@ export default {
           })),
         ),
         groupes: i.groupes.map((id) => groupesStore.state.value.find((g) => g.id == id)),
-        materiel: Object.entries(i.materiel).map(([key, value]) => ({
-          materiel_id: parseInt(key),
-          quantite: value,
+        materiel: Object.entries(i.materielTypes ?? {}).map(([id, m]) => ({
+          materiel_type_id: parseInt(id),
+          quantite: m.quantite,
+          heures_utilisation: m.heures_utilisation,
         })),
         missions: i.missions
           .map((m) => ({
@@ -119,23 +120,6 @@ export default {
   },
   saveIntervention(interventionId: number, interventionData: object) {
     return Api.api().put("/interventions/" + interventionId, interventionData);
-  },
-
-  //Matériel
-  addMateriel(interventionId: number, materielData: object) {
-    return Api.api().post("/interventions/" + interventionId + "/materiels", {
-      materiels: [materielData],
-    });
-  },
-  editMateriel(interventionId: number, materielData: object) {
-    return Api.api().put("/interventions/" + interventionId + "/materiels", {
-      materiels: [materielData],
-    });
-  },
-  removeMateriel(interventionId: number, materielId: number) {
-    return Api.api().delete("/interventions/" + interventionId + "/materiels", {
-      data: { materiels: [materielId] },
-    });
   },
 
   //Vehicules

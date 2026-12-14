@@ -8,6 +8,9 @@ import { DateTime } from "luxon";
 const state: Ref<Intervention[]> = ref([]);
 const store = useBasicStore(state, InterventionService.getInterventions, "interventions");
 
+// Les interventions en cache créées par une version précédente n'ont pas ce champ
+void store.ready.then(() => state.value.forEach((i) => (i.materielTypes ??= {})));
+
 export default () => {
   const name = "Interventions";
 
@@ -58,7 +61,7 @@ export default () => {
     intervention.localite_id = localite_id;
     intervention.sapeur_id = null;
 
-    intervention.materiel = {};
+    intervention.materielTypes = {};
     intervention.vehicules = [];
 
     state.value.push(intervention);

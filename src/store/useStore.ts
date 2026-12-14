@@ -7,7 +7,7 @@ import useGroupes from "./useGroupes.ts";
 import useInterventions from "./useInterventions.ts";
 import useLocalites from "./useLocalites.ts";
 import useLocalitesSis from "./useLocalitesSis.ts";
-import useMaterielsIntervention from "./useMaterielsIntervention.ts";
+import useMaterielTypesIntervention from "./useMaterielTypesIntervention.ts";
 import useMissionTypes from "./useMissionTypes.ts";
 import usePhaseTypes from "./usePhaseTypes.ts";
 import useSapeurs from "./useSapeurs.ts";
@@ -42,7 +42,7 @@ export default function useStore() {
     useTelephones(),
     useStatsFederal(),
     useTypesIntervention(),
-    useMaterielsIntervention(),
+    useMaterielTypesIntervention(),
     useVehicules(),
     usePhaseTypes(),
   ];

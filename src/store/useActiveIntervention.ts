@@ -6,6 +6,7 @@ import { Intervention } from "../models/intervention.ts";
 import useInterventions from "./useInterventions.ts";
 import type { Mission } from "../models/mission.ts";
 import type { Appel } from "../models/appel.ts";
+import type { MaterielEngage } from "../models/materiel-type-intervention.ts";
 import type { Jalon } from "../models/jalon.ts";
 
 const state: Ref<Intervention> = ref({ ...new Intervention() });
@@ -48,13 +49,13 @@ export default function useActiveIntervention() {
     persist();
   };
 
-  const updateMaterielQuantity = (materielId: number, quantity: number) => {
-    state.value.materiel[materielId] = quantity;
+  const updateMaterielType = (typeId: number, materiel: MaterielEngage) => {
+    state.value.materielTypes[typeId] = materiel;
     persist();
   };
 
-  const removeMateriel = (materielId: number) => {
-    delete state.value.materiel[materielId];
+  const removeMaterielType = (typeId: number) => {
+    delete state.value.materielTypes[typeId];
     persist();
   };
 
@@ -192,8 +193,8 @@ export default function useActiveIntervention() {
     updateMission,
     removeMission,
     updateVehicules,
-    updateMaterielQuantity,
-    removeMateriel,
+    updateMaterielType,
+    removeMaterielType,
     addAppel,
     updateAppel,
     removeAppel,

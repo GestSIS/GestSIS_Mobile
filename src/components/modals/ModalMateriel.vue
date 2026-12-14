@@ -13,11 +13,11 @@ import {
   modalController,
   type SearchbarCustomEvent,
 } from "@ionic/vue";
-import useMaterielsIntervention from "../../store/useMaterielsIntervention.ts";
-import type { MaterielIntervention } from "../../models/materiel-intervention.ts";
+import useMaterielTypesIntervention from "../../store/useMaterielTypesIntervention.ts";
+import type { MaterielTypeIntervention } from "../../models/materiel-type-intervention.ts";
 
 const query = ref("");
-const materielModule = useMaterielsIntervention();
+const materielModule = useMaterielTypesIntervention();
 const filteredMateriel = computed(() => {
   const needle = query.value.normalize("NFD").replace(/\p{Diacritic}/gu, "");
   return materielModule.state.value.filter(
@@ -37,7 +37,7 @@ const search = (event: SearchbarCustomEvent) => {
 const dismiss = () => {
   modalController.dismiss(null);
 };
-const selectMateriel = (materiel: MaterielIntervention) => {
+const selectMateriel = (materiel: MaterielTypeIntervention) => {
   modalController.dismiss(materiel);
 };
 </script>
@@ -57,6 +57,10 @@ const selectMateriel = (materiel: MaterielIntervention) => {
     <ion-searchbar placeholder="Rechercher..." @ion-input="search($event)" />
 
     <ion-list>
+      <!-- Liste pas encore téléchargée, par exemple juste après une mise à jour de l'app -->
+      <ion-item v-if="!materielModule.state.value.length">
+        Aucun matériel disponible, veuillez synchroniser l'application.
+      </ion-item>
       <ion-item
         v-for="materiel of filteredMateriel"
         :key="materiel.id"

@@ -17,31 +17,35 @@
   </ion-grid>
 
   <ion-list>
-    <ion-item v-if="!Object.entries(intervention.materiel).length"> Aucun matériel </ion-item>
+    <ion-item v-if="!lignes.length"> Aucun matériel </ion-item>
     <ion-item
-      v-for="([id, quantite], i) in Object.entries(intervention.materiel) as [string, number][]"
-      :key="i"
+      v-for="ligne in lignes"
+      :key="ligne.id"
       :disabled="intervention.localStatus == 'validated'"
-      @click="changeMaterielQuantity(parseInt(id), quantite)"
+      @click="editMateriel(ligne)"
     >
       <p>
-        <strong item-start>{{ quantite }}</strong>
-        {{ materiels.find((m) => m.id == parseInt(id))?.designation }}
+        <strong>{{ ligne.quantite }}</strong>
+        {{ ligne.designation }}
+        <template v-if="ligne.heures_utilisation !== null">
+          ({{ ligne.heures_utilisation }} h)
+        </template>
       </p>
       <ion-button
         slot="end"
         :disabled="intervention.localStatus == 'validated'"
         fill="clear"
         color="dark"
-        @click.stop="removeMateriel(parseInt(id))"
+        @click.stop="removeMateriel(ligne)"
       >
-        <ion-icon slot="icon-only" :icon="close" aria-label="fermer" />
+        <ion-icon slot="icon-only" :icon="close" aria-label="Supprimer" />
       </ion-button>
     </ion-item>
   </ion-list>
 </template>
 
 <script lang="ts" setup>
+import { computed } from "vue";
 import {
   IonList,
   IonGrid,
@@ -55,19 +59,48 @@ import {
 } from "@ionic/vue";
 import { add, close } from "ionicons/icons";
 import useActiveIntervention from "../../store/useActiveIntervention.ts";
-import useMaterielsIntervention from "../../store/useMaterielsIntervention.ts";
+import useMaterielTypesIntervention from "../../store/useMaterielTypesIntervention.ts";
+import type {
+  MaterielEngage,
+  MaterielTypeIntervention,
+} from "../../models/materiel-type-intervention.ts";
 import ModalMaterielVue from "../modals/ModalMateriel.vue";
+import ModalMaterielQuantiteVue from "../modals/ModalMaterielQuantite.vue";
 
-const materielModule = useMaterielsIntervention();
-const materiels = materielModule.state;
+interface Ligne extends MaterielEngage {
+  id: number;
+}
+
+const types = useMaterielTypesIntervention().state;
 const interventionModule = useActiveIntervention();
 const intervention = interventionModule.state;
 
-const removeMateriel = async (materielId: number) => {
-  const materiel = materiels.value.find((m) => m.id == materielId);
+const lignes = computed<Ligne[]>(() =>
+  Object.entries(intervention.value.materielTypes).map(([id, materiel]) => ({
+    ...materiel,
+    id: parseInt(id),
+  })),
+);
+
+/** Renvoie la saisie, ou undefined si elle est annulée */
+const askQuantite = async (componentProps: {
+  designation: string;
+  quantite?: number;
+  heures?: number | null;
+  saisieHeures: boolean;
+}): Promise<Omit<MaterielEngage, "designation"> | undefined> => {
+  const modal = await modalController.create({
+    component: ModalMaterielQuantiteVue,
+    componentProps,
+  });
+  await modal.present();
+  return (await modal.onDidDismiss()).data;
+};
+
+const removeMateriel = async (ligne: Ligne) => {
   const confirm = await alertController.create({
     header: "Supprimer matériel",
-    message: "Êtes-vous sûr de vouloir supprimer le matériel [" + materiel?.designation + "] ?",
+    message: "Êtes-vous sûr de vouloir supprimer le matériel [" + ligne.designation + "] ?",
     buttons: [
       {
         text: "Non",
@@ -75,7 +108,7 @@ const removeMateriel = async (materielId: number) => {
       {
         text: "Oui",
         handler: () => {
-          interventionModule.removeMateriel(materielId);
+          interventionModule.removeMaterielType(ligne.id);
         },
       },
     ],
@@ -89,87 +122,44 @@ const addMateriel = async () => {
   });
 
   await modalSelectMateriel.present();
-  const { data } = await modalSelectMateriel.onDidDismiss();
-
-  const materielId = data?.id;
-  if (!materielId) {
+  const type: MaterielTypeIntervention | null =
+    (await modalSelectMateriel.onDidDismiss()).data ?? null;
+  if (!type) {
     return;
   }
 
-  const promptQuantite = await alertController.create({
-    header: "Ajout matériel",
-    message: "Veuillez entrer la quantité utilisée pour [" + data?.designation + "]",
-    inputs: [
-      {
-        name: "quantite",
-        placeholder: "Quantité",
-        type: "number",
-        value: 1,
-        min: 0,
-      },
-    ],
-    buttons: [
-      {
-        text: "Annuler",
-        handler: (values) => ({ values, canceled: true }),
-      },
-      {
-        text: "Valider",
-      },
-    ],
+  const ajout = await askQuantite({
+    designation: type.designation,
+    saisieHeures: type.a_heures_utilisation,
   });
-  await promptQuantite.present();
-  const res = await promptQuantite.onDidDismiss();
-
-  const quantite = parseInt(res.data?.values?.quantite || 0);
-  if (res.data?.canceled || !quantite) {
+  if (!ajout) {
     return;
   }
 
-  // Ajout du materiel
-  const previousQuantite = intervention.value.materiel[materielId] || 0;
-
-  interventionModule.updateMaterielQuantity(materielId, parseInt(previousQuantite || 0) + quantite);
+  // Déjà présent dans l'intervention : les quantités et les heures s'additionnent
+  const precedent: MaterielEngage | undefined = intervention.value.materielTypes[type.id];
+  const heures = [precedent?.heures_utilisation, ajout.heures_utilisation].filter((h) => h != null);
+  interventionModule.updateMaterielType(type.id, {
+    designation: type.designation,
+    quantite: (precedent?.quantite ?? 0) + ajout.quantite,
+    heures_utilisation: heures.length ? heures.reduce((total, h) => total + h, 0) : null,
+  });
 };
 
-const changeMaterielQuantity = async (materielId: number, currentQuantity: number) => {
-  const materiel = materiels.value.find((m) => m.id == materielId);
-  const promptQuantite = await alertController.create({
-    header: "Ajout matériel",
-    message: "Veuillez entrer la quantité utilisée pour [" + materiel?.designation + "]",
-    inputs: [
-      {
-        name: "quantite",
-        placeholder: "Quantité",
-        type: "number",
-        value: currentQuantity,
-        min: 0,
-      },
-    ],
-    buttons: [
-      {
-        text: "Annuler",
-        handler: (values) => ({ values, canceled: true }),
-      },
-      {
-        text: "Valider",
-      },
-    ],
+const editMateriel = async (ligne: Ligne) => {
+  const saisie = await askQuantite({
+    designation: ligne.designation,
+    quantite: ligne.quantite,
+    heures: ligne.heures_utilisation,
+    // Les heures déjà saisies restent modifiables si le type ne les demande plus
+    saisieHeures:
+      ligne.heures_utilisation !== null ||
+      !!types.value.find((t) => t.id == ligne.id)?.a_heures_utilisation,
   });
-  await promptQuantite.present();
-  const res = await promptQuantite.onDidDismiss();
-
-  // Fermeture sans valider (Annuler, appui hors de l'alerte, retour Android) : rien à changer
-  if (res.data?.canceled || !res.data?.values) {
+  if (!saisie) {
     return;
   }
 
-  const quantite = parseInt(res.data.values.quantite);
-  // Empty/invalid (NaN) or non-positive → remove instead of writing NaN.
-  if (!quantite || quantite < 0) {
-    interventionModule.removeMateriel(materielId);
-  } else {
-    interventionModule.updateMaterielQuantity(materielId, quantite);
-  }
+  interventionModule.updateMaterielType(ligne.id, { designation: ligne.designation, ...saisie });
 };
 </script>

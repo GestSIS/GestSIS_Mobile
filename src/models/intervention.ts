@@ -1,6 +1,7 @@
 import type { Mission } from "./mission.ts";
 import type { Appel } from "./appel.ts";
 import type { Jalon } from "./jalon.ts";
+import type { MaterielEngage } from "./materiel-type-intervention.ts";
 import { DateTime } from "luxon";
 import type { Alarme } from "./alarme.ts";
 import { v4 as uuidv4 } from "uuid";
@@ -65,7 +66,7 @@ export class Intervention {
   missions: Mission[] = [];
   appels: Appel[] = [];
   jalons: Jalon[] = [];
-  materiel: Record<number, number> = {}; // id_materiel : quantite
+  materielTypes: Record<number, MaterielEngage> = {}; // Par identifiant de type
   vehicules: number[] = [];
   groupes: number[] = [];
 
