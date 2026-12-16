@@ -29,10 +29,10 @@ quand une connexion est disponible.
 | Persistance locale      | `@ionic/storage` (localforage → IndexedDB dans la WebView) |
 | Dates                   | Luxon (format SQL)                                         |
 | Auth                    | JWT (`jwt-decode`) + refresh token                         |
-| Gestionnaire de paquets | **Yarn 4.9.2** (champ `packageManager`)                    |
+| Gestionnaire de paquets | **pnpm 12** (champ `packageManager`)                       |
 
-> ⚠️ `vuex` figure dans les dépendances mais **n'est pas utilisé** : l'état est géré par un
-> pattern maison de composables (voir « Stores »). Ne pas introduire de Vuex.
+> L'état est géré par un pattern maison de composables (voir « Stores »). Ne pas introduire de
+> Vuex ni de Pinia.
 
 ## Commandes
 

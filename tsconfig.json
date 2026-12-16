@@ -10,5 +10,5 @@
     "types": ["vite-plus/client", "node"]
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue"],
-  "exclude": ["node_modules", "android", "Android", "dist"]
+  "exclude": ["node_modules", "android", "dist"]
 }

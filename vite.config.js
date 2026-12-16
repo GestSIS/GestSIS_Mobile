@@ -13,10 +13,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     fmt: {
-      ignorePatterns: ["android/**", "Android/**", "dist/**", ".yarn/**", "LICENSE.md"],
+      ignorePatterns: ["android/**", "dist/**", ".yarn/**", "LICENSE.md"],
     },
     lint: {
-      ignorePatterns: ["android/**", "Android/**", "dist/**", ".yarn/**"],
+      ignorePatterns: ["android/**", "dist/**", ".yarn/**"],
       plugins: ["oxc", "typescript", "unicorn", "vue"],
       categories: {
         correctness: "warn",
